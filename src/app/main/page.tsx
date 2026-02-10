@@ -1,8 +1,70 @@
 "use client";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import emailjs from "@emailjs/browser";
+import { useEffect, useRef } from "react";
+
 const Main = () => {
   const router = useRouter();
+  const hasSent = useRef(false);
+  const getVisitInfo = () => {
+    //timestamp
+    const timestamp = new Date().toLocaleString("en-GB", {
+      timeZone: "Africa/Nairobi",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+
+    const ua = navigator.userAgent;
+
+    //device type
+    const deviceType = /tablet|ipad/i.test(ua)
+      ? "Tablet"
+      : /mobi|android/i.test(ua)
+        ? "Mobile"
+        : "Desktop";
+
+    return {
+      timestamp,
+      deviceType,
+    };
+  };
+
+  const handleSendMail = async () => {
+    const { timestamp, deviceType } = getVisitInfo();
+
+    //get location
+    const res = await fetch("https://ipapi.co/json/");
+    const data = await res.json();
+    const location = data?.city || "";
+
+    //send email
+    var templateParams = {
+      title: timestamp,
+      name: timestamp,
+      message: `${deviceType}, ${location}`,
+    };
+
+    // Init emailjs
+    emailjs.init({
+      publicKey: "xZblObiCVSO7BSAOv",
+    });
+
+    emailjs.send("service_obcyjog", "template_2qauhv9", templateParams);
+  };
+
+  useEffect(() => {
+    if (hasSent.current) return;
+
+    hasSent.current = true;
+    try {
+      handleSendMail();
+    } catch (error) {}
+  }, []);
   return (
     <div
       className="h-screen flex items-center justify-center  w-full flex-col text-[#e3b737] space-y-14 font-bold text-3xl lg:text-5xl"
